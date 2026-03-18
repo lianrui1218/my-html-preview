@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDH数据中台白屏化运维系统</title>
+    <link rel="stylesheet" href="https://unpkg.com/@arco-design/web-react@2.55.0/dist/css/arco.css">
+    <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@arco-design/web-react@2.55.0/dist/arco.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #1890FF;
+            --primary-color-hover: #40a9ff;
+            --primary-color-light: #e6f7ff;
+            --success-color: #52C41A;
+            --success-color-light: #f6ffed;
+            --warning-color: #FAAD14;
+            --warning-color-light: #fffbe6;
+            --error-color: #F5222D;
+            --error-color-light: #fff2f0;
+            --bg-color: #F0F2F5;
+            --text-color: #333333;
+            --text-color-secondary: #666666;
+            --border-color: #d9d9d9;
+            --border-color-light: #f0f0f0;
+            --shadow-color: rgba(0,0,0,0.05);
+            --transition-duration: 200ms;
+            --transition-duration-fast: 150ms;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-width: 1200px;
+        }
+        .layout { display: flex; min-height: 100vh; }
+        .sider {
+            width: 240px;
+            background: #fff;
+            box-shadow: 2px 0 8px var(--shadow-color);
+            display: flex;
+            flex-direction: column;
+        }
+        .sider.collapsed { width: 64px; }
+        .logo {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color-light);
+        }
+        .logo.collapsed { font-size: 14px; }
+        .menu { flex: 1; padding: 8px 0; }
+        .menu-item {
+            padding: 12px 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #333;
+            transition: all var(--transition-duration-fast);
+        }
+        .menu-item:hover { background: var(--primary-color-light); color: var(--primary-color); }
+        .menu-item.active { background: var(--primary-color-light); color: var(--primary-color); border-right: 3px solid var(--primary-color); }
+        .menu-item.collapsed { padding: 12px; justify-content: center; }
+        .menu-item.collapsed span { display: none; }
+        .main { flex: 1; display: flex; flex-direction: column; }
+        .header {
+            height: 64px;
+            background: #fff;
+            box-shadow: 0 2px 8px var(--shadow-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+        .header-left { display: flex; align-items: center; gap: 16px; }
+        .collapse-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 18px;
+            border-radius: 4px;
+            transition: background var(--transition-duration-fast);
+        }
+        .collapse-btn:hover { background: #f5f5f5; }
+        .header-title { font-size: 16px; font-weight: 500; }
+        .user-info { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 8px 12px; border-radius: 4px; transition: background var(--transition-duration-fast); }
+        .user-info:hover { background: #f5f5f5; }
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        .content { flex: 1; padding: 24px; overflow: auto; }
+        
+        /* 卡片样式 */
+        .card {
+            background: #fff;
+            border-radius: 4px;
+            box-shadow: 0 1px 2px var(--shadow-color);
+            margin-bottom: 16px;
+        }
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-title { font-size: 16px; font-weight: 500; }
+        .card-body { padding: 20px; }
+        
+        /* 表单 */
+        .form-item { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 500; }
+        .form-label .required { color: var(--error-color); margin-left: 4px; }
+        .form-input {
+            width: 100%;
+            height: 36px;
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all var(--transition-duration-fast);
+        }
+        .form-input:focus { border-color: var(--primary-color); outline: none; box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2); }
+        .form-input.error { border-color: var(--error-color); }
+        .form-input.error:focus { box-shadow: 0 0 0 2px rgba(245, 34, 45, 0.2); }
+        .form-input.success { border-color: var(--success-color); }
+        .form-select {
+            width: 100%;
+            height: 36px;
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            background: #fff;
+            transition: all var(--transition-duration-fast);
+        }
+        .form-select:focus { border-color: var(--primary-color); outline: none; box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2); }
+        .form-error { color: var(--error-color); font-size: 12px; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+        .form-success-icon { color: var(--success-color); position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+        .form-input-wrapper { position: relative; }
+        
+        /* 按钮 */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            transition: all var(--transition-duration-fast);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .btn-primary:hover { background: var(--primary-color-hover); border-color: var(--primary-color-hover); color: #fff; }
+        .btn-primary:active { background: #096dd9; border-color: #096dd9; }
+        .btn-text { border: none; background: none; color: var(--primary-color); padding: 4px 8px; }
+        .btn-text:hover { background: var(--primary-color-light); }
+        .btn-success { background: var(--success-color); border-color: var(--success-color); color: #fff; }
+        .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn:disabled:hover { border-color: var(--border-color); color: inherit; background: #fff; }
+        .btn-primary:disabled:hover { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        
+        /* 表格 */
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color-light);
+        }
+        .table th { background: #fafafa; font-weight: 500; }
+        .table tr:hover { background: #fafafa; }
+        
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .tag-green { background: var(--success-color-light); color: var(--success-color); border: 1px solid #b7eb8f; }
+        .tag-red { background: var(--error-color-light); color: var(--error-color); border: 1px solid #ffccc7; }
+        .tag-blue { background: var(--primary-color-light); color: var(--primary-color); border: 1px solid #91d5ff; }
+        .tag-orange { background: var(--warning-color-light); color: var(--warning-color); border: 1px solid #ffe58f; }
+        .tag-gray { background: #fafafa; color: #666; border: 1px solid var(--border-color); }
+        
+        /* 进度条 */
+        .progress { height: 8px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--primary-color); transition: width 0.3s ease; }
+        .progress-bar.success { background: var(--success-color); }
+        
+        /* 统计卡片 */
+        .stat-card { text-align: center; padding: 16px; }
+        .stat-value { font-size: 28px; font-weight: 600; color: var(--primary-color); }
+        .stat-title { font-size: 14px; color: #666; margin-top: 8px; }
+        
+        /* 警告框 */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+        .alert-error { background: var(--error-color-light); border: 1px solid #ffccc7; color: var(--error-color); }
+        .alert-warning { background: var(--warning-color-light); border: 1px solid #ffe58f; color: var(--warning-color); }
+        .alert-info { background: var(--primary-color-light); border: 1px solid #91d5ff; color: var(--primary-color); }
+        .alert-success { background: var(--success-color-light); border: 1px solid #b7eb8f; color: var(--success-color); }
+        
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            display: none;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: #fff;
+            border-radius: 8px;
+            width: 600px;
+            max-height: 80vh;
+            overflow: auto;
+        }
+        .modal-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color-light);
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .modal-body { padding: 24px; }
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color-light);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        
+        /* 页面特定样式 */
+        .env-check-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: #fafafa;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+        .check-icon { font-size: 18px; }
+        .check-icon.success { color: var(--success-color); }
+        .check-icon.error { color: var(--error-color); }
+        .stat-row { display: flex; gap: 16px; }
+        .stat-row > div { flex: 1; }
+        
+        /* 隐藏页面 */
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* Tabs */
+        .tabs { display: flex; border-bottom: 1px solid var(--border-color-light); margin-bottom: 16px; }
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            color: #666;
+            transition: all var(--transition-duration-fast);
+        }
+        .tab:hover { color: var(--primary-color); }
+        .tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+        
+        /* 描述列表 */
+        .desc-list { display: grid; grid-template-columns: repeat(2, 1fr); }
+        .desc-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color-light);
+            display: flex;
+        }
+        .desc-item:nth-child(odd) { background: #fafafa; }
+        .desc-label { width: 120px; color: #666; flex-shrink: 0; }
+        .desc-value { flex: 1; }
+        
+        /* 开关 */
+        .switch {
+            width: 44px;
+            height: 22px;
+            background: #bfbfbf;
+            border-radius: 11px;
+            position: relative;
+            cursor: pointer;
+            transition: background var(--transition-duration-fast);
+        }
+        .switch.on { background: var(--primary-color); }
+        .switch::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left var(--transition-duration-fast);
+        }
+        .switch.on::after { left: 24px; }
+        
+        /* 复选框 */
+        .checkbox { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .checkbox input { width: 16px; height: 16px; }
+
+        /* ==================== 部署向导优化样式 ==================== */
+        
+        /* 向导容器 */
+        .wizard-container {
+            display: flex;
+            min-height: calc(100vh - 112px);
+            position: relative;
+        }
+        
+        /* 左侧步骤导航 */
+        .wizard-steps {
+            width: 280px;
+            background: #fff;
+            border-radius: 4px;
+            box-shadow: 0 1px 2px var(--shadow-color);
+            position: sticky;
+            top: 0;
+            height: fit-content;
+            max-height: calc(100vh - 112px);
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        
+        .wizard-steps-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color-light);
+            font-size: 16px;
+            font-weight: 500;
+        }
+        
+        .wizard-steps-list {
+            padding: 12px 0;
+        }
+        
+        .wizard-step-item {
+            padding: 16px 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            cursor: pointer;
+            transition: all var(--transition-duration-fast);
+            position: relative;
+            border-left: 3px solid transparent;
+        }
+        
+        .wizard-step-item:hover:not(.disabled) {
+            background: #fafafa;
+        }
+        
+        .wizard-step-item.active {
+            background: var(--primary-color-light);
+            border-left-color: var(--primary-color);
+        }
+        
+        .wizard-step-item.completed {
+            cursor: pointer;
+        }
+        
+        .wizard-step-item.completed:hover {
+            background: var(--primary-color-light);
+        }
+        
+        .wizard-step-item.disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+        .wizard-step-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            color: #999;
+            flex-shrink: 0;
+            transition: all var(--transition-duration-fast);
+            font-size: 14px;
+        }
+        
+        .wizard-step-item.active .wizard-step-number {
+            background: var(--primary-color);
+            color: #fff;
+            box-shadow: 0 0 0 4px rgba(24, 144, 255, 0.2);
+        }
+        
+        .wizard-step-item.completed .wizard-step-number {
+            background: var(--success-color);
+            color: #fff;
+        }
+        
+        .wizard-step-item.completed .wizard-step-number::after {
+            content: '✓';
+            font-size: 16px;
+        }
+        
+        .wizard-step-item.completed .wizard-step-number span {
+            display: none;
+        }
+        
+        .wizard-step-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .wizard-step-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-color);
+            margin-bottom: 4px;
+        }
+        
+        .wizard-step-item.disabled .wizard-step-title {
+            color: #999;
+        }
+        
+        .wizard-step-desc {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .wizard-step-item.active .wizard-step-title {
+            color: var(--primary-color);
+        }
+        
+        .wizard-step-item.completed .wizard-step-desc {
+            color: var(--success-color);
+        }
+        
+        /* 步骤连接线 */
+        .wizard-step-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 35px;
+            top: 52px;
+            bottom: -4px;
+            width: 2px;
+            background: #f0f0f0;
+        }
+        
+        .wizard-step-item.completed:not(:last-child)::after {
+            background: var(--success-color);
+        }
+        
+        /* 右侧内容区域 */
+        .wizard-content {
+            flex: 1;
+            margin-left: 16px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .wizard-content-card {
+            background: #fff;
+            border-radius: 4px;
+            box-shadow: 0 1px 2px var(--shadow-color);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 步骤页面 */
+        .step-page {
+            display: none;
+            opacity: 0;
+            transition: opacity var(--transition-duration) ease;
+        }
+        
+        .step-page.active {
+            display: block;
+            opacity: 1;
+        }
+        
+        .step-page.fade-in {
+            animation: fadeIn var(--transition-duration) ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* 步骤引导区域 */
+        .step-guide {
+            padding: 24px 24px 16px;
+            border-bottom: 1px solid var(--border-color-light);
+            background: linear-gradient(135deg, #f6f8fc 0%, #fff 100%);
+        }
+        
+        .step-guide-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .step-guide-desc {
+            font-size: 14px;
+            color: var(--text-color-secondary);
+            line-height: 1.6;
+        }
+        
+        /* 表单左右布局 */
+        .form-horizontal {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+        
+        .form-horizontal .form-label {
+            width: 140px;
+            text-align: right;
+            padding-right: 12px;
+            line-height: 36px;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+        
+        .form-horizontal .form-control {
+            flex: 1;
+            max-width: 400px;
+        }
+        
+        .form-horizontal .form-error {
+            margin-left: 152px;
+        }
+        
+        .form-horizontal .form-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-horizontal .form-input {
+            flex: 1;
+        }
+        
+        .form-horizontal .form-unit {
+            color: var(--text-color-secondary);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        
+        /* 模块选择优化 */
+        .module-section {
+            margin-bottom: 24px;
+        }
+        
+        .module-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        
+        .module-section-title {
+            font-size: 15px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .module-section-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        
+        .module-card {
+            padding: 16px;
+            border: 2px solid var(--border-color-light);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all var(--transition-duration-fast);
+            position: relative;
+            background: #fff;
+        }
+        
+        .module-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+        }
+        
+        .module-card.selected {
+            border-color: var(--primary-color);
+            background: var(--primary-color-light);
+        }
+        
+        .module-card.selected::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 32px 32px 0;
+            border-color: transparent var(--primary-color) transparent transparent;
+        }
+        
+        .module-card.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            color: #fff;
+            font-size: 10px;
+        }
+        
+        .module-name {
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .module-desc {
+            font-size: 13px;
+            color: var(--text-color-secondary);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        
+        .module-resources {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        /* 资源汇总 */
+        .resource-summary {
+            background: #fafafa;
+            border-radius: 6px;
+            padding: 16px;
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            gap: 32px;
+        }
+        
+        .resource-summary-title {
+            font-weight: 500;
+            color: var(--text-color-secondary);
+        }
+        
+        .resource-summary-items {
+            display: flex;
+            gap: 24px;
+        }
+        
+        .resource-summary-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .resource-summary-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .resource-summary-label {
+            font-size: 13px;
+            color: var(--text-color-secondary);
+        }
+        
+        /* 配置预览卡片 */
+        .config-preview-section {
+            margin-bottom: 24px;
+        }
+        
+        .config-preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .config-preview-title {
+            font-size: 15px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .config-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        
+        .config-preview-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: #fafafa;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all var(--transition-duration-fast);
+        }
+        
+        .config-preview-item:hover {
+            background: var(--primary-color-light);
+        }
+        
+        .config-preview-label {
+            color: var(--text-color-secondary);
+            width: 100px;
+            flex-shrink: 0;
+        }
+        
+        .config-preview-value {
+            flex: 1;
+            font-weight: 500;
+        }
+        
+        .config-preview-edit {
+            color: var(--primary-color);
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity var(--transition-duration-fast);
+        }
+        
+        .config-preview-item:hover .config-preview-edit {
+            opacity: 1;
+        }
+        
+        /* 部署预估 */
+        .deploy-estimate {
+            background: linear-gradient(135deg, var(--primary-color-light) 0%, #fff 100%);
+            border-radius: 6px;
+            padding: 20px;
+            margin-top: 24px;
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        .deploy-estimate-item {
+            text-align: center;
+        }
+        
+        .deploy-estimate-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .deploy-estimate-label {
+            font-size: 13px;
+            color: var(--text-color-secondary);
+            margin-top: 4px;
+        }
+        
+        /* 底部操作栏 */
+        .wizard-footer {
+            position: sticky;
+            bottom: 0;
+            background: #fff;
+            border-top: 1px solid var(--border-color-light);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            margin-top: auto;
+        }
+        
+        .wizard-footer-left {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .wizard-footer-right {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .wizard-footer .btn-primary {
+            min-width: 120px;
+            justify-content: center;
+        }
+        
+        /* 部署进度 */
+        .deploy-progress-container {
+            margin-top: 24px;
+            padding: 20px;
+            background: #fafafa;
+            border-radius: 6px;
+        }
+        
+        .deploy-progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .deploy-progress-title {
+            font-weight: 500;
+        }
+        
+        .deploy-progress-percent {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .deploy-progress-bar {
+            height: 12px;
+            background: #e8e8e8;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        
+        .deploy-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--primary-color-hover));
+            border-radius: 6px;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+        
+        .deploy-progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .deploy-progress-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-color-secondary);
+        }
+        
+        .deploy-progress-status .loading-icon {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 欢迎页面样式 */
+        .welcome-content {
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .welcome-icon {
+            font-size: 64px;
+            margin-bottom: 24px;
+        }
+        
+        .welcome-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--success-color);
+            margin-bottom: 16px;
+        }
+        
+        .welcome-desc {
+            color: var(--text-color-secondary);
+            margin-bottom: 32px;
+            font-size: 15px;
+        }
+        
+        .welcome-preparation {
+            text-align: left;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        .welcome-preparation-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .welcome-preparation-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .welcome-preparation-list li {
+            padding: 12px 16px;
+            background: #fafafa;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            line-height: 1.6;
+        }
+        
+        .welcome-preparation-list li::before {
+            content: '📋';
+            flex-shrink: 0;
+        }
+        
+        .welcome-alert {
+            max-width: 700px;
+            margin: 24px auto 0;
+        }
+        
+        /* 表单内容区域 */
+        .step-form-content {
+            padding: 24px;
+            flex: 1;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- 侧边栏 -->
+        <div class="sider" id="sider">
+            <div class="logo" id="logo">SDH数据中台</div>
+            <div class="menu">
+                <div class="menu-item active" onclick="switchPage('deployment')">
+                    <span>☁️</span><span>部署向导</span>
+                </div>
+                <div class="menu-item" onclick="switchPage('env-detect')">
+                    <span>🖥️</span><span>环境检测</span>
+                </div>
+                <div class="menu-item" onclick="switchPage('deploy-status')">
+                    <span>📊</span><span>部署状态</span>
+                </div>
+                <div class="menu-item" onclick="switchPage('system')">
+                    <span>⚙️</span><span>系统管理</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 主内容区 -->
+        <div class="main">
+            <!-- 顶部导航 -->
+            <div class="header">
+                <div class="header-left">
+                    <button class="collapse-btn" onclick="toggleSider()">☰</button>
+                    <span class="header-title">白屏化运维系统</span>
+                </div>
+                <div class="user-info">
+                    <div class="avatar">Admin</div>
+                    <span>管理员</span>
+                </div>
+            </div>
+            
+            <!-- 内容区 -->
+            <div class="content">
+                <!-- 部署向导页面 -->
+                <div class="page active" id="page-deployment">
+                    <div class="wizard-container">
+                        <!-- 左侧步骤导航 -->
+                        <div class="wizard-steps">
+                            <div class="wizard-steps-header">部署向导</div>
+                            <div class="wizard-steps-list">
+                                <div class="wizard-step-item active completed" data-step="0" onclick="goToStep(0)">
+                                    <div class="wizard-step-number"><span>1</span></div>
+                                    <div class="wizard-step-info">
+                                        <div class="wizard-step-title">欢迎</div>
+                                        <div class="wizard-step-desc">开始部署准备</div>
+                                    </div>
+                                </div>
+                                <div class="wizard-step-item disabled" data-step="1" onclick="goToStep(1)">
+                                    <div class="wizard-step-number"><span>2</span></div>
+                                    <div class="wizard-step-info">
+                                        <div class="wizard-step-title">环境检测</div>
+                                        <div class="wizard-step-desc">检测系统环境</div>
+                                    </div>
+                                </div>
+                                <div class="wizard-step-item disabled" data-step="2" onclick="goToStep(2)">
+                                    <div class="wizard-step-number"><span>3</span></div>
+                                    <div class="wizard-step-info">
+                                        <div class="wizard-step-title">模块选择</div>
+                                        <div class="wizard-step-desc">选择部署模块</div>
+                                    </div>
+                                </div>
+                                <div class="wizard-step-item disabled" data-step="3" onclick="goToStep(3)">
+                                    <div class="wizard-step-number"><span>4</span></div>
+                                    <div class="wizard-step-info">
+                                        <div class="wizard-step-title">资源配置</div>
+                                        <div class="wizard-step-desc">配置资源参数</div>
+                                    </div>
+                                </div>
+                                <div class="wizard-step-item disabled" data-step="4" onclick="goToStep(4)">
+                                    <div class="wizard-step-number"><span>5</span></div>
+                                    <div class="wizard-step-info">
+                                        <div class="wizard-step-title">网络配置</div>
+                                        <div class="wizard-step-desc">配置网络参数</div>
+                                    </div>
+                                </div>
+                                <div class="wizard-step-item disabled" data-step="5" onclick="goToStep(5)">
+                                    <div class="wizard-step-number"><span>6</span></div>
+                                    <div class="wizard-step-info">
+                                        <div class="wizard-step-title">安全配置</div>
+                                        <div class="wizard-step-desc">配置安全策略</div>
+                                    </div>
+                                </div>
+                                <div class="wizard-step-item disabled" data-step="6" onclick="goToStep(6)">
+                                    <div class="wizard-step-number"><span>7</span></div>
+                                    <div class="wizard-step-info">
+                                        <div class="wizard-step-title">确认部署</div>
+                                        <div class="wizard-step-desc">确认并开始部署</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 右侧内容区域 -->
+                        <div class="wizard-content">
+                            <div class="wizard-content-card">
+                                <!-- Step 1: 欢迎 -->
+                                <div class="step-page active" id="step-0">
+                                    <div class="welcome-content">
+                                        <div class="welcome-icon">🎉</div>
+                                        <h2 class="welcome-title">欢迎使用SDH数据中台部署向导</h2>
+                                        <p class="welcome-desc">本向导将引导您完成数据中台产品的安装部署，整个过程预计需要4小时。</p>
+                                        <div class="welcome-preparation">
+                                            <h4 class="welcome-preparation-title">📋 部署准备说明</h4>
+                                            <ul class="welcome-preparation-list">
+                                                <li>确保目标服务器已安装Docker（版本≥19.03）和Kubernetes（版本≥1.20）</li>
+                                                <li>确保服务器资源满足最低要求：CPU≥8核、内存≥32GB、磁盘≥500GB</li>
+                                                <li>确保网络连通性正常，必要端口未被占用</li>
+                                                <li>准备好SSL证书文件（如需HTTPS访问）</li>
+                                                <li>建议使用Chrome 80+或Firefox 75+浏览器</li>
+                                            </ul>
+                                        </div>
+                                        <div class="alert alert-success welcome-alert">
+                                            <strong>✓ 浏览器兼容性检测通过</strong> - 系统已检测到您的浏览器兼容性正常，可以开始部署。
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 2: 环境检测 -->
+                                <div class="step-page" id="step-1">
+                                    <div class="step-guide">
+                                        <h3 class="step-guide-title">🖥️ 环境检测</h3>
+                                        <p class="step-guide-desc">系统将自动检测目标环境是否满足部署要求，包括操作系统、硬件架构、网络和依赖组件等。请确保所有检测项均通过后再进行下一步。</p>
+                                    </div>
+                                    <div class="step-form-content">
+                                        <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
+                                            <button class="btn btn-primary" onclick="refreshEnvCheck()">🔄 重新检测</button>
+                                        </div>
+                                        <div class="env-check-grid">
+                                            <div class="card">
+                                                <div class="card-header"><span class="card-title">🖥️ 操作系统</span><span class="tag tag-green">3/3 通过</span></div>
+                                                <div class="card-body">
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>CentOS 版本</span><span class="tag tag-green">合格</span></div>
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>Ubuntu 版本</span><span class="tag tag-green">合格</span></div>
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>国产OS兼容性</span><span class="tag tag-green">合格</span></div>
+                                                </div>
+                                            </div>
+                                            <div class="card">
+                                                <div class="card-header"><span class="card-title">🔧 硬件架构</span><span class="tag tag-green">2/2 通过</span></div>
+                                                <div class="card-body">
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>CPU架构</span><span class="tag tag-green">合格</span></div>
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>GPU支持</span><span class="tag tag-green">合格</span></div>
+                                                </div>
+                                            </div>
+                                            <div class="card">
+                                                <div class="card-header"><span class="card-title">🌐 网络</span><span class="tag tag-green">2/2 通过</span></div>
+                                                <div class="card-body">
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>端口可用性</span><span class="tag tag-green">合格</span></div>
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>节点连通性</span><span class="tag tag-green">合格</span></div>
+                                                </div>
+                                            </div>
+                                            <div class="card">
+                                                <div class="card-header"><span class="card-title">📦 依赖组件</span><span class="tag tag-green">3/3 通过</span></div>
+                                                <div class="card-body">
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>Docker版本</span><span class="tag tag-green">合格</span></div>
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>Kubernetes版本</span><span class="tag tag-green">合格</span></div>
+                                                    <div class="check-item"><span class="check-icon success">✓</span><span>Helm版本</span><span class="tag tag-green">合格</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <h4 style="margin: 24px 0 16px;">兼容性报告</h4>
+                                        <table class="table">
+                                            <thead>
+                                                <tr><th>检测项</th><th>合格标准</th><th>检测结果</th><th>状态</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr><td>CentOS 版本</td><td>CentOS 7.x/8.x</td><td>CentOS 7.9.2009</td><td><span class="tag tag-green">合格</span></td></tr>
+                                                <tr><td>CPU架构</td><td>X86_64/ARM64</td><td>X86_64</td><td><span class="tag tag-green">合格</span></td></tr>
+                                                <tr><td>Docker版本</td><td>≥19.03</td><td>24.0.7</td><td><span class="tag tag-green">合格</span></td></tr>
+                                                <tr><td>Kubernetes版本</td><td>≥1.20</td><td>1.28.3</td><td><span class="tag tag-green">合格</span></td></tr>
+                                                <tr><td>CPU核心数</td><td>≥8核</td><td>32核</td><td><span class="tag tag-green">合格</span></td></tr>
+                                                <tr><td>内存容量</td><td>≥32GB</td><td>128GB</td><td><span class="tag tag-green">合格</span></td></tr>
+                                                <tr><td>磁盘空间</td><td>≥500GB</td><td>2TB</td><td><span class="tag tag-green">合格</span></td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 3: 模块选择 -->
+                                <div class="step-page" id="step-2">
+                                    <div class="step-guide">
+                                        <h3 class="step-guide-title">📦 模块选择</h3>
+                                        <p class="step-guide-desc">选择需要部署的功能模块。核心模块为系统必需组件，可选模块可根据实际需求选择。系统会根据您的选择自动计算所需资源。</p>
+                                    </div>
+                                    <div class="step-form-content">
+                                        <!-- 核心模块 -->
+                                        <div class="module-section">
+                                            <div class="module-section-header">
+                                                <div class="module-section-title">
+                                                    ⭐ 核心模块
+                                                    <span class="tag tag-blue">必选</span>
+                                                </div>
+                                                <div class="module-section-actions">
+                                                    <button class="btn btn-text" onclick="selectAllCore()">全选核心模块</button>
+                                                </div>
+                                            </div>
+                                            <div class="module-grid">
+                                                <div class="module-card selected" data-module="data-integration" data-cpu="2" data-memory="4" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据集成 <span class="tag tag-blue">核心</span></div>
+                                                    <div class="module-desc">支持多种数据源的采集、同步与转换</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 2核</span>
+                                                        <span class="tag tag-gray">内存: 4GB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="module-card selected" data-module="data-governance" data-cpu="2" data-memory="4" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据治理 <span class="tag tag-blue">核心</span></div>
+                                                    <div class="module-desc">数据质量、元数据管理、数据标准</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 2核</span>
+                                                        <span class="tag tag-gray">内存: 4GB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="module-card selected" data-module="data-warehouse" data-cpu="4" data-memory="8" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据仓库 <span class="tag tag-blue">核心</span></div>
+                                                    <div class="module-desc">数据分层存储、主题域建模</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 4核</span>
+                                                        <span class="tag tag-gray">内存: 8GB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="module-card selected" data-module="data-development" data-cpu="2" data-memory="4" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据开发 <span class="tag tag-blue">核心</span></div>
+                                                    <div class="module-desc">SQL开发、任务调度、工作流编排</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 2核</span>
+                                                        <span class="tag tag-gray">内存: 4GB</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 可选模块 -->
+                                        <div class="module-section">
+                                            <div class="module-section-header">
+                                                <div class="module-section-title">
+                                                    🔧 可选模块
+                                                    <span class="tag tag-gray">按需选择</span>
+                                                </div>
+                                                <div class="module-section-actions">
+                                                    <button class="btn btn-text" onclick="clearOptionalModules()">清除选择</button>
+                                                </div>
+                                            </div>
+                                            <div class="module-grid">
+                                                <div class="module-card selected" data-module="data-analysis" data-cpu="2" data-memory="4" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据分析 <span class="tag tag-orange">推荐</span></div>
+                                                    <div class="module-desc">自助分析、报表制作、数据可视化</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 2核</span>
+                                                        <span class="tag tag-gray">内存: 4GB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="module-card" data-module="data-service" data-cpu="1" data-memory="2" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据服务</div>
+                                                    <div class="module-desc">API服务发布、服务治理、流量控制</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 1核</span>
+                                                        <span class="tag tag-gray">内存: 2GB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="module-card selected" data-module="data-security" data-cpu="1" data-memory="2" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据安全 <span class="tag tag-orange">推荐</span></div>
+                                                    <div class="module-desc">数据脱敏、权限管控、审计日志</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 1核</span>
+                                                        <span class="tag tag-gray">内存: 2GB</span>
+                                                    </div>
+                                                </div>
+                                                <div class="module-card" data-module="data-quality" data-cpu="1" data-memory="2" onclick="toggleModule(this)">
+                                                    <div class="module-name">数据质量</div>
+                                                    <div class="module-desc">质量规则、质量监控、质量报告</div>
+                                                    <div class="module-resources">
+                                                        <span class="tag tag-gray">CPU: 1核</span>
+                                                        <span class="tag tag-gray">内存: 2GB</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 资源汇总 -->
+                                        <div class="resource-summary">
+                                            <div class="resource-summary-title">📊 已选模块资源汇总：</div>
+                                            <div class="resource-summary-items">
+                                                <div class="resource-summary-item">
+                                                    <span class="resource-summary-value" id="selected-modules-count">6</span>
+                                                    <span class="resource-summary-label">个模块</span>
+                                                </div>
+                                                <div class="resource-summary-item">
+                                                    <span class="resource-summary-value" id="total-cpu">14</span>
+                                                    <span class="resource-summary-label">核 CPU</span>
+                                                </div>
+                                                <div class="resource-summary-item">
+                                                    <span class="resource-summary-value" id="total-memory">28</span>
+                                                    <span class="resource-summary-label">GB 内存</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 4: 资源配置 -->
+                                <div class="step-page" id="step-3">
+                                    <div class="step-guide">
+                                        <h3 class="step-guide-title">⚙️ 资源配置</h3>
+                                        <p class="step-guide-desc">配置集群的CPU、内存、磁盘等资源参数。请根据实际服务器配置和业务需求合理分配资源，确保系统稳定运行。</p>
+                                    </div>
+                                    <div class="step-form-content">
+                                        <div style="max-width: 600px;">
+                                            <div class="form-horizontal">
+                                                <label class="form-label">CPU核数<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <div class="form-input-wrapper">
+                                                        <input type="number" class="form-input" id="cpu-cores" value="16" min="8" max="128" placeholder="请输入CPU核数" onblur="validateNumber(this, 8, 128, 'CPU核数')">
+                                                        <span class="form-unit">核</span>
+                                                    </div>
+                                                    <div class="form-error" id="cpu-cores-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">内存容量<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <div class="form-input-wrapper">
+                                                        <input type="number" class="form-input" id="memory-size" value="64" min="32" max="512" placeholder="请输入内存容量" onblur="validateNumber(this, 32, 512, '内存容量')">
+                                                        <span class="form-unit">GB</span>
+                                                    </div>
+                                                    <div class="form-error" id="memory-size-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">磁盘空间<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <div class="form-input-wrapper">
+                                                        <input type="number" class="form-input" id="disk-size" value="1000" min="500" max="10000" placeholder="请输入磁盘空间" onblur="validateNumber(this, 500, 10000, '磁盘空间')">
+                                                        <span class="form-unit">GB</span>
+                                                    </div>
+                                                    <div class="form-error" id="disk-size-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">节点数量<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <div class="form-input-wrapper">
+                                                        <input type="number" class="form-input" id="node-count" value="3" min="1" max="10" placeholder="请输入节点数量" onblur="validateNumber(this, 1, 10, '节点数量')">
+                                                        <span class="form-unit">个</span>
+                                                    </div>
+                                                    <div class="form-error" id="node-count-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">存储类型<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <select class="form-select" id="storage-type">
+                                                        <option value="ssd">SSD固态硬盘</option>
+                                                        <option value="hdd">HDD机械硬盘</option>
+                                                        <option value="nfs">NFS网络存储</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="alert alert-info" style="max-width: 600px; margin-top: 24px;">
+                                            💡 <strong>提示：</strong>建议资源配置为 CPU 16核以上、内存 64GB 以上，以确保系统稳定运行。
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 5: 网络配置 -->
+                                <div class="step-page" id="step-4">
+                                    <div class="step-guide">
+                                        <h3 class="step-guide-title">🌐 网络配置</h3>
+                                        <p class="step-guide-desc">配置网络拓扑、端口和域名。请确保配置的端口未被占用，域名解析正确。负载均衡配置可根据实际网络环境选择开启。</p>
+                                    </div>
+                                    <div class="step-form-content">
+                                        <div style="max-width: 600px;">
+                                            <div class="form-horizontal">
+                                                <label class="form-label">访问域名<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <input type="text" class="form-input" id="domain" value="dataplatform.local" placeholder="例如：dataplatform.example.com" onblur="validateDomain(this)">
+                                                    <div class="form-error" id="domain-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">HTTP端口<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <div class="form-input-wrapper">
+                                                        <input type="number" class="form-input" id="http-port" value="80" min="1" max="65535" style="width: 150px;" onblur="validatePort(this, 'HTTP端口')">
+                                                    </div>
+                                                    <div class="form-error" id="http-port-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">HTTPS端口<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <div class="form-input-wrapper">
+                                                        <input type="number" class="form-input" id="https-port" value="443" min="1" max="65535" style="width: 150px;" onblur="validatePort(this, 'HTTPS端口')">
+                                                    </div>
+                                                    <div class="form-error" id="https-port-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">API服务端口<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <div class="form-input-wrapper">
+                                                        <input type="number" class="form-input" id="api-port" value="8080" min="1" max="65535" style="width: 150px;" onblur="validatePort(this, 'API服务端口')">
+                                                    </div>
+                                                    <div class="form-error" id="api-port-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">启用负载均衡</label>
+                                                <div class="form-control">
+                                                    <div class="switch on" id="lb-switch" onclick="toggleSwitch(this)"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal" id="lb-ip-row">
+                                                <label class="form-label">负载均衡IP</label>
+                                                <div class="form-control">
+                                                    <input type="text" class="form-input" id="lb-ip" placeholder="例如：192.168.1.100" onblur="validateIP(this)">
+                                                    <div class="form-error" id="lb-ip-error" style="display: none;"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 6: 安全配置 -->
+                                <div class="step-page" id="step-5">
+                                    <div class="step-guide">
+                                        <h3 class="step-guide-title">🔒 安全配置</h3>
+                                        <p class="step-guide-desc">配置SSL证书、认证方式和数据加密策略。建议生产环境启用HTTPS和数据加密，以保障数据传输和存储安全。</p>
+                                    </div>
+                                    <div class="step-form-content">
+                                        <div style="max-width: 600px;">
+                                            <div class="form-horizontal">
+                                                <label class="form-label">认证方式<span class="required">*</span></label>
+                                                <div class="form-control">
+                                                    <select class="form-select" id="auth-type">
+                                                        <option value="local">本地认证</option>
+                                                        <option value="ldap">LDAP认证</option>
+                                                        <option value="oauth2">OAuth2认证</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">启用HTTPS</label>
+                                                <div class="form-control">
+                                                    <div class="switch on" id="https-switch" onclick="toggleSwitch(this)"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">SSL证书</label>
+                                                <div class="form-control">
+                                                    <textarea class="form-input" id="ssl-cert" style="height: 80px; resize: vertical;" placeholder="请粘贴SSL证书内容（PEM格式）"></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">SSL私钥</label>
+                                                <div class="form-control">
+                                                    <textarea class="form-input" id="ssl-key" style="height: 80px; resize: vertical;" placeholder="请粘贴SSL私钥内容（PEM格式）"></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">启用数据加密</label>
+                                                <div class="form-control">
+                                                    <div class="switch on" id="encryption-switch" onclick="toggleSwitch(this)"></div>
+                                                </div>
+                                            </div>
+                                            <div class="form-horizontal">
+                                                <label class="form-label">启用审计日志</label>
+                                                <div class="form-control">
+                                                    <div class="switch on" id="audit-switch" onclick="toggleSwitch(this)"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="alert alert-warning" style="max-width: 600px; margin-top: 24px;">
+                                            ⚠️ <strong>注意：</strong>启用HTTPS需要提供有效的SSL证书和私钥，否则将使用自签名证书。
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Step 7: 确认部署 -->
+                                <div class="step-page" id="step-6">
+                                    <div class="step-guide">
+                                        <h3 class="step-guide-title">✅ 确认部署</h3>
+                                        <p class="step-guide-desc">请确认以下配置信息，确认后将开始部署。您可以点击配置项跳转到对应步骤进行修改。</p>
+                                    </div>
+                                    <div class="step-form-content">
+                                        <!-- 基本信息 -->
+                                        <div class="config-preview-section">
+                                            <div class="config-preview-header">
+                                                <div class="config-preview-title">📋 基本信息</div>
+                                            </div>
+                                            <div class="config-preview-grid">
+                                                <div class="config-preview-item" onclick="goToStep(2)">
+                                                    <span class="config-preview-label">部署模块</span>
+                                                    <span class="config-preview-value" id="preview-modules">6个模块</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(3)">
+                                                    <span class="config-preview-label">节点数量</span>
+                                                    <span class="config-preview-value" id="preview-nodes">3个</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 资源配置 -->
+                                        <div class="config-preview-section">
+                                            <div class="config-preview-header">
+                                                <div class="config-preview-title">⚙️ 资源配置</div>
+                                            </div>
+                                            <div class="config-preview-grid">
+                                                <div class="config-preview-item" onclick="goToStep(3)">
+                                                    <span class="config-preview-label">CPU核数</span>
+                                                    <span class="config-preview-value" id="preview-cpu">16核</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(3)">
+                                                    <span class="config-preview-label">内存容量</span>
+                                                    <span class="config-preview-value" id="preview-memory">64GB</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(3)">
+                                                    <span class="config-preview-label">磁盘空间</span>
+                                                    <span class="config-preview-value" id="preview-disk">1000GB</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(3)">
+                                                    <span class="config-preview-label">存储类型</span>
+                                                    <span class="config-preview-value" id="preview-storage">SSD固态硬盘</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 网络配置 -->
+                                        <div class="config-preview-section">
+                                            <div class="config-preview-header">
+                                                <div class="config-preview-title">🌐 网络配置</div>
+                                            </div>
+                                            <div class="config-preview-grid">
+                                                <div class="config-preview-item" onclick="goToStep(4)">
+                                                    <span class="config-preview-label">访问域名</span>
+                                                    <span class="config-preview-value" id="preview-domain">dataplatform.local</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(4)">
+                                                    <span class="config-preview-label">HTTP端口</span>
+                                                    <span class="config-preview-value" id="preview-http">80</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(4)">
+                                                    <span class="config-preview-label">HTTPS端口</span>
+                                                    <span class="config-preview-value" id="preview-https">443</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(4)">
+                                                    <span class="config-preview-label">负载均衡</span>
+                                                    <span class="config-preview-value" id="preview-lb">已启用</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 安全配置 -->
+                                        <div class="config-preview-section">
+                                            <div class="config-preview-header">
+                                                <div class="config-preview-title">🔒 安全配置</div>
+                                            </div>
+                                            <div class="config-preview-grid">
+                                                <div class="config-preview-item" onclick="goToStep(5)">
+                                                    <span class="config-preview-label">认证方式</span>
+                                                    <span class="config-preview-value" id="preview-auth">本地认证</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(5)">
+                                                    <span class="config-preview-label">HTTPS</span>
+                                                    <span class="config-preview-value" id="preview-https-enabled">已启用</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(5)">
+                                                    <span class="config-preview-label">数据加密</span>
+                                                    <span class="config-preview-value" id="preview-encryption">已启用</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                                <div class="config-preview-item" onclick="goToStep(5)">
+                                                    <span class="config-preview-label">审计日志</span>
+                                                    <span class="config-preview-value" id="preview-audit">已启用</span>
+                                                    <span class="config-preview-edit">修改 →</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 部署预估 -->
+                                        <div class="deploy-estimate">
+                                            <div class="deploy-estimate-item">
+                                                <div class="deploy-estimate-value" id="estimate-cpu">48核</div>
+                                                <div class="deploy-estimate-label">预估CPU需求</div>
+                                            </div>
+                                            <div class="deploy-estimate-item">
+                                                <div class="deploy-estimate-value" id="estimate-memory">192GB</div>
+                                                <div class="deploy-estimate-label">预估内存需求</div>
+                                            </div>
+                                            <div class="deploy-estimate-item">
+                                                <div class="deploy-estimate-value">~4小时</div>
+                                                <div class="deploy-estimate-label">预估部署时间</div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="alert alert-warning" style="margin-top: 24px;">
+                                            ⚠️ <strong>重要提示：</strong>部署过程中请勿关闭浏览器页面，部署预计需要4小时完成。如遇网络中断，可重新进入系统查看部署进度。
+                                        </div>
+                                        
+                                        <!-- 部署进度 -->
+                                        <div class="deploy-progress-container" id="deploy-progress" style="display: none;">
+                                            <div class="deploy-progress-header">
+                                                <span class="deploy-progress-title">部署进度</span>
+                                                <span class="deploy-progress-percent" id="progress-percent">0%</span>
+                                            </div>
+                                            <div class="deploy-progress-bar">
+                                                <div class="deploy-progress-fill" id="progress-fill" style="width: 0%"></div>
+                                            </div>
+                                            <div class="deploy-progress-status">
+                                                <span class="loading-icon">⏳</span>
+                                                <span id="progress-status">正在部署中，请稍候...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 底部操作栏 -->
+                                <div class="wizard-footer">
+                                    <div class="wizard-footer-left">
+                                        <button class="btn" onclick="showModal('save-modal')">💾 保存为模板</button>
+                                        <button class="btn" onclick="showModal('template-modal')">📋 复用模板</button>
+                                    </div>
+                                    <div class="wizard-footer-right">
+                                        <button class="btn" id="prev-btn" onclick="prevStep()" style="display: none;">← 上一步</button>
+                                        <button class="btn btn-primary" id="next-btn" onclick="nextStep()">下一步 →</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 环境检测页面 -->
+                <div class="page" id="page-env-detect">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 style="margin: 0;">环境检测</h3>
+                                <p style="color: #666; margin: 8px 0 0;">检测目标环境是否满足部署要求，确保部署顺利进行。</p>
+                            </div>
+                            <button class="btn btn-primary" onclick="startDetect()">🔄 重新检测</button>
+                        </div>
+                    </div>
+                    
+                    <div class="env-check-grid" style="margin-bottom: 16px;">
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">🖥️ 操作系统 <span class="tag tag-green">3/3</span></span></div>
+                            <div class="card-body">
+                                <div class="check-item"><span class="check-icon success">✓</span><span>CentOS 版本</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>Ubuntu 版本</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>国产OS兼容性</span><span class="tag tag-green">合格</span></div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">🔧 硬件架构 <span class="tag tag-green">2/2</span></span></div>
+                            <div class="card-body">
+                                <div class="check-item"><span class="check-icon success">✓</span><span>CPU架构</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>GPU支持</span><span class="tag tag-green">合格</span></div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">🌐 网络 <span class="tag tag-green">2/2</span></span></div>
+                            <div class="card-body">
+                                <div class="check-item"><span class="check-icon success">✓</span><span>端口可用性</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>节点连通性</span><span class="tag tag-green">合格</span></div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">📦 依赖组件 <span class="tag tag-green">3/3</span></span></div>
+                            <div class="card-body">
+                                <div class="check-item"><span class="check-icon success">✓</span><span>Docker版本</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>Kubernetes版本</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>Helm版本</span><span class="tag tag-green">合格</span></div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">💾 资源 <span class="tag tag-green">3/3</span></span></div>
+                            <div class="card-body">
+                                <div class="check-item"><span class="check-icon success">✓</span><span>CPU核心数: 32核</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>内存容量: 128GB</span><span class="tag tag-green">合格</span></div>
+                                <div class="check-item"><span class="check-icon success">✓</span><span>磁盘空间: 2TB</span><span class="tag tag-green">合格</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">兼容性报告</span></div>
+                        <div class="card-body">
+                            <table class="table">
+                                <thead>
+                                    <tr><th>检测项</th><th>合格标准</th><th>检测结果</th><th>状态</th><th>处理建议</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>CentOS 版本</td><td>CentOS 7.x/8.x</td><td>CentOS 7.9.2009</td><td><span class="tag tag-green">合格</span></td><td>-</td></tr>
+                                    <tr><td>CPU架构</td><td>X86_64/ARM64</td><td>X86_64</td><td><span class="tag tag-green">合格</span></td><td>-</td></tr>
+                                    <tr><td>Docker版本</td><td>≥19.03</td><td>24.0.7</td><td><span class="tag tag-green">合格</span></td><td>-</td></tr>
+                                    <tr><td>Kubernetes版本</td><td>≥1.20</td><td>1.28.3</td><td><span class="tag tag-green">合格</span></td><td>-</td></tr>
+                                    <tr><td>CPU核心数</td><td>≥8核</td><td>32核</td><td><span class="tag tag-green">合格</span></td><td>-</td></tr>
+                                    <tr><td>内存容量</td><td>≥32GB</td><td>128GB</td><td><span class="tag tag-green">合格</span></td><td>-</td></tr>
+                                    <tr><td>磁盘空间</td><td>≥500GB</td><td>2TB</td><td><span class="tag tag-green">合格</span></td><td>-</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 部署状态页面 -->
+                <div class="page" id="page-deploy-status">
+                    <div style="display: flex; gap: 16px; margin-bottom: 16px;">
+                        <div class="card" style="flex: 2;">
+                            <div class="card-body">
+                                <h4 style="margin-bottom: 16px;">整体部署进度</h4>
+                                <div class="progress" style="height: 12px; margin-bottom: 8px;">
+                                    <div class="progress-bar success" style="width: 75%"></div>
+                                </div>
+                                <span style="color: #666;">部署进行中，已完成 75%</span>
+                            </div>
+                        </div>
+                        <div class="card" style="flex: 1;">
+                            <div class="card-body">
+                                <h4 style="margin-bottom: 16px;">资源使用情况</h4>
+                                <div class="stat-row">
+                                    <div class="stat-card">
+                                        <div class="stat-value">68%</div>
+                                        <div class="stat-title">CPU使用率</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value">72%</div>
+                                        <div class="stat-title">内存使用率</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value">45%</div>
+                                        <div class="stat-title">磁盘使用率</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-error">
+                        <strong>⚠️ 异常告警</strong>
+                        <div style="margin-top: 8px;">
+                            <div style="padding: 8px 0; border-bottom: 1px solid #ffccc7;">
+                                ❌ 数据安全服务: 启动失败：配置文件不存在
+                                <button class="btn btn-text" onclick="showModal('diagnose-modal')">故障诊断</button>
+                            </div>
+                            <div style="padding: 8px 0;">
+                                ⚠️ 数据开发平台: 副本数不足，正在自动恢复
+                                <button class="btn btn-text" onclick="showModal('diagnose-modal')">故障诊断</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">组件状态列表</span>
+                            <button class="btn btn-primary">🔄 刷新状态</button>
+                        </div>
+                        <div class="card-body">
+                            <table class="table">
+                                <thead>
+                                    <tr><th>组件名称</th><th>状态</th><th>副本数</th><th>CPU</th><th>内存</th><th>运行时间</th><th>消息</th><th>操作</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>API网关</td><td><span class="tag tag-green">正常运行</span></td><td>3/3</td><td>500m</td><td>512Mi</td><td>15天3小时</td><td>-</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                    <tr><td>数据集成服务</td><td><span class="tag tag-green">正常运行</span></td><td>2/2</td><td>1000m</td><td>2Gi</td><td>15天3小时</td><td>-</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                    <tr><td>数据治理服务</td><td><span class="tag tag-green">正常运行</span></td><td>2/2</td><td>500m</td><td>1Gi</td><td>15天3小时</td><td>-</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                    <tr><td>数据仓库</td><td><span class="tag tag-green">正常运行</span></td><td>3/3</td><td>2000m</td><td>4Gi</td><td>15天3小时</td><td>-</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                    <tr><td>数据开发平台</td><td><span class="tag tag-orange">警告</span></td><td>1/2</td><td>1000m</td><td>2Gi</td><td>5天12小时</td><td>副本数不足</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                    <tr><td>数据分析服务</td><td><span class="tag tag-blue">部署中</span></td><td>1/2</td><td>1000m</td><td>2Gi</td><td>-</td><td>进度 60%</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                    <tr><td>数据服务</td><td><span class="tag tag-gray">等待部署</span></td><td>0/1</td><td>500m</td><td>512Mi</td><td>-</td><td>等待资源调度</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                    <tr><td>数据安全服务</td><td><span class="tag tag-red">异常</span></td><td>0/2</td><td>500m</td><td>512Mi</td><td>-</td><td>配置文件不存在</td><td><button class="btn btn-text">故障诊断</button></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 系统管理页面 -->
+                <div class="page" id="page-system">
+                    <div class="card">
+                        <div class="tabs">
+                            <div class="tab active" onclick="switchTab(this, 'version')">版本管理</div>
+                            <div class="tab" onclick="switchTab(this, 'cluster')">集群管理</div>
+                        </div>
+                        
+                        <!-- 版本管理 -->
+                        <div class="tab-content active" id="tab-version">
+                            <div class="card-body">
+                                <div class="desc-list" style="margin-bottom: 24px;">
+                                    <div class="desc-item"><span class="desc-label">当前版本</span><span class="desc-value"><span class="tag tag-blue">v1.2.0</span></span></div>
+                                    <div class="desc-item"><span class="desc-label">最新版本</span><span class="desc-value"><span class="tag tag-green">v1.3.0</span></span></div>
+                                    <div class="desc-item"><span class="desc-label">升级状态</span><span class="desc-value"><span class="tag tag-orange">有新版本可升级</span></span></div>
+                                </div>
+                                
+                                <div style="margin-bottom: 16px;">
+                                    <button class="btn btn-primary" onclick="showModal('upgrade-modal')">⬇️ 检测升级</button>
+                                    <button class="btn">🔄 刷新版本</button>
+                                    <button class="btn" onclick="showModal('rollback-modal')">↩️ 版本回滚</button>
+                                </div>
+                                
+                                <table class="table">
+                                    <thead>
+                                        <tr><th>版本号</th><th>发布日期</th><th>状态</th><th>兼容性</th><th>更新内容</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td>v1.0.0</td><td>2025-10-15</td><td><span class="tag tag-gray">已弃用</span></td><td><span class="tag tag-red">不兼容</span></td><td>初始版本发布</td></tr>
+                                        <tr><td>v1.1.0</td><td>2025-11-20</td><td><span class="tag tag-gray">已弃用</span></td><td><span class="tag tag-red">不兼容</span></td><td>新增数据分析模块</td></tr>
+                                        <tr><td>v1.2.0 <span class="tag tag-blue">当前</span></td><td>2026-01-10</td><td><span class="tag tag-blue">当前版本</span></td><td><span class="tag tag-green">兼容</span></td><td>新增数据服务模块</td></tr>
+                                        <tr><td>v1.3.0 <span class="tag tag-green">可升级</span></td><td>2026-03-01</td><td><span class="tag tag-green">可升级</span></td><td><span class="tag tag-green">兼容</span></td><td>新增智能诊断功能</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 集群管理 -->
+                        <div class="tab-content" id="tab-cluster" style="display: none;">
+                            <div class="card-body">
+                                <div style="margin-bottom: 16px;">
+                                    <button class="btn btn-primary" onclick="showModal('add-node-modal')">➕ 添加节点</button>
+                                    <button class="btn">🔄 刷新状态</button>
+                                </div>
+                                
+                                <table class="table">
+                                    <thead>
+                                        <tr><th>节点名称</th><th>IP地址</th><th>角色</th><th>状态</th><th>CPU使用</th><th>内存使用</th><th>操作系统</th><th>Kubelet版本</th><th>加入时间</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td>master-01</td><td>192.168.1.101</td><td><span class="tag tag-blue">Master</span></td><td><span class="tag tag-green">就绪</span></td><td>4/16 核</td><td>24/64 GB</td><td>CentOS 7</td><td>v1.28.3</td><td>2026-01-15</td></tr>
+                                        <tr><td>worker-01</td><td>192.168.1.102</td><td><span class="tag tag-green">Worker</span></td><td><span class="tag tag-green">就绪</span></td><td>12/32 核</td><td>48/128 GB</td><td>CentOS 7</td><td>v1.28.3</td><td>2026-01-15</td></tr>
+                                        <tr><td>worker-02</td><td>192.168.1.103</td><td><span class="tag tag-green">Worker</span></td><td><span class="tag tag-green">就绪</span></td><td>8/32 核</td><td>36/128 GB</td><td>CentOS 7</td><td>v1.28.3</td><td>2026-01-15</td></tr>
+                                        <tr><td>worker-03</td><td>192.168.1.104</td><td><span class="tag tag-green">Worker</span><td><span class="tag tag-red">未就绪</span></td><td>0/32 核</td><td>0/128 GB</td><td>CentOS 7</td><td>v1.28.3</td><td>2026-02-20</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框 -->
+    <div class="modal-overlay" id="save-modal">
+        <div class="modal">
+            <div class="modal-header">保存配置模板</div>
+            <div class="modal-body">
+                <div class="form-item">
+                    <label class="form-label">模板名称<span class="required">*</span></label>
+                    <input type="text" class="form-input" placeholder="请输入模板名称">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">模板描述</label>
+                    <textarea class="form-input" style="height: 80px;" placeholder="请输入模板描述（可选）"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="hideModal('save-modal')">取消</button>
+                <button class="btn btn-primary" onclick="hideModal('save-modal'); showMessage('模板保存成功！')">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="template-modal">
+        <div class="modal">
+            <div class="modal-header">选择配置模板</div>
+            <div class="modal-body">
+                <table class="table">
+                    <thead><tr><th>模板名称</th><th>创建时间</th><th>操作</th></tr></thead>
+                    <tbody>
+                        <tr><td>标准生产环境配置</td><td>2026-02-15</td><td><button class="btn btn-text" onclick="hideModal('template-modal'); showMessage('模板加载成功！')">使用</button></td></tr>
+                        <tr><td>测试环境配置</td><td>2026-02-10</td><td><button class="btn btn-text" onclick="hideModal('template-modal'); showMessage('模板加载成功！')">使用</button></td></tr>
+                        <tr><td>最小化部署配置</td><td>2026-01-20</td><td><button class="btn btn-text" onclick="hideModal('template-modal'); showMessage('模板加载成功！')">使用</button></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="hideModal('template-modal')">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="diagnose-modal">
+        <div class="modal">
+            <div class="modal-header">故障诊断</div>
+            <div class="modal-body">
+                <div class="alert alert-warning">检测到以下问题，建议按照提示进行修复。</div>
+                <div class="desc-list">
+                    <div class="desc-item"><span class="desc-label">组件名称</span><span class="desc-value">数据安全服务</span></div>
+                    <div class="desc-item"><span class="desc-label">问题类型</span><span class="desc-value">配置错误</span></div>
+                    <div class="desc-item"><span class="desc-label">问题描述</span><span class="desc-value">启动失败：配置文件不存在</span></div>
+                    <div class="desc-item"><span class="desc-label">修复建议</span><span class="desc-value">
+                        <div>1. 检查配置文件是否存在且格式正确</div>
+                        <div>2. 确认相关依赖服务是否正常运行</div>
+                        <div>3. 查看组件日志获取详细错误信息</div>
+                    </span></div>
+                    <div class="desc-item"><span class="desc-label">自动修复</span><span class="desc-value"><span style="color: var(--success-color);">✓ 支持自动修复</span></span></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="hideModal('diagnose-modal')">关闭</button>
+                <button class="btn btn-primary" onclick="hideModal('diagnose-modal'); showMessage('已提交修复请求，正在自动修复中...')">一键修复</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="upgrade-modal">
+        <div class="modal">
+            <div class="modal-header">版本升级</div>
+            <div class="modal-body">
+                <div class="alert alert-warning">⚠️ 升级过程中请勿关闭浏览器，升级期间服务可能短暂中断。</div>
+                <div class="desc-list">
+                    <div class="desc-item"><span class="desc-label">当前版本</span><span class="desc-value">v1.2.0</span></div>
+                    <div class="desc-item"><span class="desc-label">目标版本</span><span class="desc-value"><span class="tag tag-green">v1.3.0</span></span></div>
+                    <div class="desc-item"><span class="desc-label">升级类型</span><span class="desc-value">小版本升级</span></div>
+                    <div class="desc-item"><span class="desc-label">预计时间</span><span class="desc-value">约30分钟</span></div>
+                </div>
+                <h4 style="margin: 16px 0 8px;">升级内容</h4>
+                <div style="background: #fafafa; padding: 12px; border-radius: 4px; color: #666;">
+                    <div>• 新增智能诊断功能</div>
+                    <div>• 支持混合云部署</div>
+                    <div>• 优化资源调度算法</div>
+                    <div>• 增强监控告警能力</div>
+                    <div>• 修复若干已知问题</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="hideModal('upgrade-modal')">取消</button>
+                <button class="btn btn-primary" onclick="hideModal('upgrade-modal'); showMessage('升级请求已提交，正在执行...')">开始升级</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="rollback-modal">
+        <div class="modal">
+            <div class="modal-header">版本回滚</div>
+            <div class="modal-body">
+                <div class="alert alert-warning">⚠️ 回滚将恢复到上一个稳定版本，当前版本的配置和数据将被备份。</div>
+                <div class="desc-list">
+                    <div class="desc-item"><span class="desc-label">当前版本</span><span class="desc-value">v1.2.0</span></div>
+                    <div class="desc-item"><span class="desc-label">回滚版本</span><span class="desc-value"><span class="tag tag-orange">v1.1.0</span></span></div>
+                    <div class="desc-item"><span class="desc-label">数据备份</span><span class="desc-value">自动备份</span></div>
+                    <div class="desc-item"><span class="desc-label">预计时间</span><span class="desc-value">约15分钟</span></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="hideModal('rollback-modal')">取消</button>
+                <button class="btn btn-primary" onclick="hideModal('rollback-modal'); showMessage('回滚请求已提交，正在执行...')">开始回滚</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="add-node-modal">
+        <div class="modal">
+            <div class="modal-header">添加节点</div>
+            <div class="modal-body">
+                <div class="alert alert-info">添加节点前请确保新节点已安装Docker和Kubernetes，并且网络与现有集群连通。</div>
+                <div class="form-item">
+                    <label class="form-label">节点名称<span class="required">*</span></label>
+                    <input type="text" class="form-input" placeholder="例如：worker-04">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">IP地址<span class="required">*</span></label>
+                    <input type="text" class="form-input" placeholder="例如：192.168.1.105">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">节点角色<span class="required">*</span></label>
+                    <select class="form-select">
+                        <option>Worker节点</option>
+                        <option>Master节点</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">SSH端口</label>
+                    <input type="number" class="form-input" value="22" style="width: 200px;">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">SSH用户名<span class="required">*</span></label>
+                    <input type="text" class="form-input" placeholder="例如：root">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">SSH密码<span class="required">*</span></label>
+                    <input type="password" class="form-input" placeholder="请输入SSH密码">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="hideModal('add-node-modal')">取消</button>
+                <button class="btn btn-primary" onclick="hideModal('add-node-modal'); showMessage('节点添加请求已提交，正在检测环境...')">添加节点</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ==================== 全局变量 ====================
+        let currentStep = 0;
+        const totalSteps = 7;
+        const completedSteps = new Set([0]); // 已完成的步骤
+        
+        // ==================== 页面切换 ====================
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+        
+        function toggleSider() {
+            const sider = document.getElementById('sider');
+            const logo = document.getElementById('logo');
+            sider.classList.toggle('collapsed');
+            logo.classList.toggle('collapsed');
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.toggle('collapsed'));
+        }
+        
+        function switchTab(el, tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            el.classList.add('active');
+            document.getElementById('tab-' + tabId).style.display = 'block';
+        }
+        
+        // ==================== 模态框 ====================
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+        }
+        
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+        
+        function showMessage(msg) {
+            alert(msg);
+        }
+        
+        // ==================== 步骤导航 ====================
+        function updateStepNavigation() {
+            const stepItems = document.querySelectorAll('.wizard-step-item');
+            stepItems.forEach((item, index) => {
+                item.classList.remove('active', 'completed', 'disabled');
+                
+                if (index < currentStep) {
+                    item.classList.add('completed');
+                } else if (index === currentStep) {
+                    item.classList.add('active', 'completed');
+                } else if (!completedSteps.has(index) && index > currentStep) {
+                    item.classList.add('disabled');
+                }
+            });
+        }
+        
+        function updateStepContent() {
+            const stepPages = document.querySelectorAll('.step-page');
+            stepPages.forEach((page, index) => {
+                page.classList.remove('active', 'fade-in');
+                if (index === currentStep) {
+                    page.classList.add('active');
+                    // 触发重排以启动动画
+                    void page.offsetWidth;
+                    page.classList.add('fade-in');
+                }
+            });
+            
+            // 更新底部按钮
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            
+            prevBtn.style.display = currentStep === 0 ? 'none' : 'inline-flex';
+            
+            if (currentStep === totalSteps - 1) {
+                nextBtn.innerHTML = '🚀 开始部署';
+                nextBtn.onclick = startDeploy;
+            } else {
+                nextBtn.innerHTML = '下一步 →';
+                nextBtn.onclick = nextStep;
+            }
+        }
+        
+        function goToStep(stepIndex) {
+            // 只允许跳转到已完成的步骤
+            if (completedSteps.has(stepIndex) || stepIndex <= currentStep) {
+                currentStep = stepIndex;
+                updateStepNavigation();
+                updateStepContent();
+            }
+        }
+        
+        function nextStep() {
+            if (currentStep < totalSteps - 1) {
+                // 验证当前步骤
+                if (!validateCurrentStep()) {
+                    return;
+                }
+                
+                completedSteps.add(currentStep);
+                currentStep++;
+                updateStepNavigation();
+                updateStepContent();
+                
+                // 更新预览数据
+                if (currentStep === totalSteps - 1) {
+                    updatePreviewData();
+                }
+            }
+        }
+        
+        function prevStep() {
+            if (currentStep > 0) {
+                currentStep--;
+                updateStepNavigation();
+                updateStepContent();
+            }
+        }
+        
+        function validateCurrentStep() {
+            // 根据当前步骤进行验证
+            switch (currentStep) {
+                case 3: // 资源配置
+                    return validateResourceConfig();
+                case 4: // 网络配置
+                    return validateNetworkConfig();
+                default:
+                    return true;
+            }
+        }
+        
+        // ==================== 表单验证 ====================
+        function validateNumber(input, min, max, fieldName) {
+            const value = parseInt(input.value);
+            const errorEl = document.getElementById(input.id + '-error');
+            
+            if (isNaN(value)) {
+                showFieldError(input, errorEl, fieldName + '必须为数字');
+                return false;
+            }
+            
+            if (value < min || value > max) {
+                showFieldError(input, errorEl, fieldName + '必须在 ' + min + ' 到 ' + max + ' 之间');
+                return false;
+            }
+            
+            hideFieldError(input, errorEl);
+            return true;
+        }
+        
+        function validatePort(input, fieldName) {
+            const value = parseInt(input.value);
+            const errorEl = document.getElementById(input.id + '-error');
+            
+            if (isNaN(value)) {
+                showFieldError(input, errorEl, fieldName + '必须为数字');
+                return false;
+            }
+            
+            if (value < 1 || value > 65535) {
+                showFieldError(input, errorEl, fieldName + '必须在 1 到 65535 之间');
+                return false;
+            }
+            
+            hideFieldError(input, errorEl);
+            return true;
+        }
+        
+        function validateIP(input) {
+            const value = input.value.trim();
+            const errorEl = document.getElementById(input.id + '-error');
+            
+            if (!value) {
+                hideFieldError(input, errorEl);
+                return true; // 非必填
+            }
+            
+            const ipRegex = /^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+            if (!ipRegex.test(value)) {
+                showFieldError(input, errorEl, '请输入有效的IP地址格式');
+                return false;
+            }
+            
+            hideFieldError(input, errorEl);
+            return true;
+        }
+        
+        function validateDomain(input) {
+            const value = input.value.trim();
+            const errorEl = document.getElementById(input.id + '-error');
+            
+            if (!value) {
+                showFieldError(input, errorEl, '访问域名不能为空');
+                return false;
+            }
+            
+            const domainRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9](?:\.[a-zA-Z]{2,})+$/;
+            if (!domainRegex.test(value)) {
+                showFieldError(input, errorEl, '请输入有效的域名格式');
+                return false;
+            }
+            
+            hideFieldError(input, errorEl);
+            return true;
+        }
+        
+        function showFieldError(input, errorEl, message) {
+            input.classList.add('error');
+            input.classList.remove('success');
+            errorEl.innerHTML = '❌ ' + message;
+            errorEl.style.display = 'block';
+        }
+        
+        function hideFieldError(input, errorEl) {
+            input.classList.remove('error');
+            input.classList.add('success');
+            errorEl.style.display = 'none';
+        }
+        
+        function validateResourceConfig() {
+            let valid = true;
+            valid = validateNumber(document.getElementById('cpu-cores'), 8, 128, 'CPU核数') && valid;
+            valid = validateNumber(document.getElementById('memory-size'), 32, 512, '内存容量') && valid;
+            valid = validateNumber(document.getElementById('disk-size'), 500, 10000, '磁盘空间') && valid;
+            valid = validateNumber(document.getElementById('node-count'), 1, 10, '节点数量') && valid;
+            return valid;
+        }
+        
+        function validateNetworkConfig() {
+            let valid = true;
+            valid = validateDomain(document.getElementById('domain')) && valid;
+            valid = validatePort(document.getElementById('http-port'), 'HTTP端口') && valid;
+            valid = validatePort(document.getElementById('https-port'), 'HTTPS端口') && valid;
+            valid = validatePort(document.getElementById('api-port'), 'API服务端口') && valid;
+            
+            const lbSwitch = document.getElementById('lb-switch');
+            if (lbSwitch.classList.contains('on')) {
+                valid = validateIP(document.getElementById('lb-ip')) && valid;
+            }
+            
+            return valid;
+        }
+        
+        // ==================== 模块选择 ====================
+        function toggleModule(el) {
+            el.classList.toggle('selected');
+            updateModuleSummary();
+        }
+        
+        function selectAllCore() {
+            document.querySelectorAll('.module-section:first-of-type .module-card').forEach(card => {
+                card.classList.add('selected');
+            });
+            updateModuleSummary();
+        }
+        
+        function clearOptionalModules() {
+            document.querySelectorAll('.module-section:last-of-type .module-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            updateModuleSummary();
+        }
+        
+        function updateModuleSummary() {
+            const selectedModules = document.querySelectorAll('.module-card.selected');
+            let totalCpu = 0;
+            let totalMemory = 0;
+            
+            selectedModules.forEach(module => {
+                totalCpu += parseInt(module.dataset.cpu) || 0;
+                totalMemory += parseInt(module.dataset.memory) || 0;
+            });
+            
+            document.getElementById('selected-modules-count').textContent = selectedModules.length;
+            document.getElementById('total-cpu').textContent = totalCpu;
+            document.getElementById('total-memory').textContent = totalMemory;
+        }
+        
+        // ==================== 开关切换 ====================
+        function toggleSwitch(el) {
+            el.classList.toggle('on');
+            
+            // 负载均衡IP显示/隐藏
+            if (el.id === 'lb-switch') {
+                const lbIpRow = document.getElementById('lb-ip-row');
+                lbIpRow.style.display = el.classList.contains('on') ? 'flex' : 'none';
+            }
+        }
+        
+        // ==================== 预览数据更新 ====================
+        function updatePreviewData() {
+            // 模块数量
+            const selectedModules = document.querySelectorAll('.module-card.selected');
+            document.getElementById('preview-modules').textContent = selectedModules.length + '个模块';
+            
+            // 资源配置
+            document.getElementById('preview-cpu').textContent = document.getElementById('cpu-cores').value + '核';
+            document.getElementById('preview-memory').textContent = document.getElementById('memory-size').value + 'GB';
+            document.getElementById('preview-disk').textContent = document.getElementById('disk-size').value + 'GB';
+            document.getElementById('preview-nodes').textContent = document.getElementById('node-count').value + '个';
+            
+            const storageType = document.getElementById('storage-type');
+            document.getElementById('preview-storage').textContent = storageType.options[storageType.selectedIndex].text;
+            
+            // 网络配置
+            document.getElementById('preview-domain').textContent = document.getElementById('domain').value;
+            document.getElementById('preview-http').textContent = document.getElementById('http-port').value;
+            document.getElementById('preview-https').textContent = document.getElementById('https-port').value;
+            document.getElementById('preview-lb').textContent = document.getElementById('lb-switch').classList.contains('on') ? '已启用' : '未启用';
+            
+            // 安全配置
+            const authType = document.getElementById('auth-type');
+            document.getElementById('preview-auth').textContent = authType.options[authType.selectedIndex].text;
+            document.getElementById('preview-https-enabled').textContent = document.getElementById('https-switch').classList.contains('on') ? '已启用' : '未启用';
+            document.getElementById('preview-encryption').textContent = document.getElementById('encryption-switch').classList.contains('on') ? '已启用' : '未启用';
+            document.getElementById('preview-audit').textContent = document.getElementById('audit-switch').classList.contains('on') ? '已启用' : '未启用';
+            
+            // 预估资源
+            const cpuCores = parseInt(document.getElementById('cpu-cores').value);
+            const nodeCount = parseInt(document.getElementById('node-count').value);
+            const memorySize = parseInt(document.getElementById('memory-size').value);
+            
+            document.getElementById('estimate-cpu').textContent = (cpuCores * nodeCount) + '核';
+            document.getElementById('estimate-memory').textContent = (memorySize * nodeCount) + 'GB';
+        }
+        
+        // ==================== 部署功能 ====================
+        function startDeploy() {
+            const progressContainer = document.getElementById('deploy-progress');
+            const progressFill = document.getElementById('progress-fill');
+            const progressPercent = document.getElementById('progress-percent');
+            const progressStatus = document.getElementById('progress-status');
+            
+            progressContainer.style.display = 'block';
+            
+            let progress = 0;
+            const timer = setInterval(() => {
+                progress += Math.random() * 3;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(timer);
+                    progressFill.style.background = 'linear-gradient(90deg, var(--success-color), #73d13d)';
+                    progressStatus.innerHTML = '✅ 部署完成！';
+                    showMessage('部署完成！');
+                }
+                
+                progressFill.style.width = progress + '%';
+                progressPercent.textContent = Math.round(progress) + '%';
+            }, 200);
+        }
+        
+        // ==================== 环境检测 ====================
+        function refreshEnvCheck() {
+            showMessage('正在重新检测环境...');
+        }
+        
+        function startDetect() {
+            showMessage('正在重新检测环境...');
+        }
+        
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStepNavigation();
+            updateStepContent();
+            updateModuleSummary();
+            
+            // 点击模态框外部关闭
+            document.querySelectorAll('.modal-overlay').forEach(overlay => {
+                overlay.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.remove('show');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
